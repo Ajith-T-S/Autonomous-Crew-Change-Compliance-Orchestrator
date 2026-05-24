@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.uv/
+dist/
+build/
+
+# Env
+.env
+.env.local
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Alembic — keep versions, ignore __pycache__ only
+alembic/versions/__pycache__/
+
+# Claude Code per-user local settings (allowlists vary per developer)
+.claude/
+
+# Smoke-test backups / scratch files
+*.pre-smoketest
+*.bak
+*.tmp
+
+# Optional: agent run artifacts that should never be checked in
+memory/learnings.md.pre-*

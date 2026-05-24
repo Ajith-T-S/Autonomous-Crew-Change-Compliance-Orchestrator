@@ -1,0 +1,5 @@
+Generic single-database configuration for the Crew Change &
+Compliance Orchestrator.
+
+Migrations are hand-written (target_metadata = None in env.py) until
+SQLAlchemy models land in app/models.

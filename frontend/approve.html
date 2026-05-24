@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CCO -- Approve plan</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg:   #0f1115;
+      --fg:   #e8e8ea;
+      --mute: #8c8c93;
+      --line: #2a2d34;
+      --ok:   #25c46c;
+      --warn: #f59e0b;
+      --bad:  #ef4444;
+    }
+    body {
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      padding: 32px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .sub { color: var(--mute); margin: 0 0 24px; }
+    .card {
+      background: #161922;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin: 12px 0;
+    }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+    pre {
+      background: #0a0c11;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px;
+      overflow: auto;
+      max-height: 380px;
+    }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .row .kv { min-width: 180px; }
+    .kv b { display: block; color: var(--mute); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+    }
+    .pill.pending { background: rgba(245,158,11,.15); color: var(--warn); }
+    .pill.approved { background: rgba(37,196,108,.15); color: var(--ok); }
+    .pill.rejected { background: rgba(239,68,68,.15); color: var(--bad); }
+    .pill.changes_requested { background: rgba(140,140,147,.15); color: var(--mute); }
+    .pill.timed_out { background: rgba(239,68,68,.15); color: var(--bad); }
+    textarea, input {
+      width: 100%; box-sizing: border-box;
+      background: #0a0c11; color: var(--fg);
+      border: 1px solid var(--line); border-radius: 6px;
+      padding: 10px; margin-top: 6px; font: inherit;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    button {
+      background: #1f2533; color: var(--fg);
+      border: 1px solid var(--line); border-radius: 6px;
+      padding: 9px 14px; font: inherit; font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #283042; }
+    button.approve { background: var(--ok); border-color: var(--ok); color: #07120c; }
+    button.approve:hover { filter: brightness(1.05); }
+    button.reject  { background: var(--bad); border-color: var(--bad); color: #1a0606; }
+    button.reject:hover  { filter: brightness(1.05); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .err { color: var(--bad); }
+    .ok  { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Crew-change plan -- review</h1>
+    <p class="sub" id="sub">Loading approval...</p>
+
+    <div id="root"></div>
+  </div>
+
+<script>
+"use strict";
+
+const qs = new URLSearchParams(window.location.search);
+const APPROVAL_ID = qs.get("id") || "";
+
+const root = document.getElementById("root");
+const sub  = document.getElementById("sub");
+
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    if (k === "html") node.innerHTML = attrs[k];
+    else node.setAttribute(k, attrs[k]);
+  }
+  for (const c of (children || [])) {
+    if (c == null) continue;
+    node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return node;
+}
+
+function pill(status) {
+  return el("span", { class: "pill " + status }, [status]);
+}
+
+async function loadApproval() {
+  if (!APPROVAL_ID) {
+    sub.textContent = "Missing ?id=<approval_id> in URL.";
+    sub.className = "sub err";
+    return;
+  }
+  sub.textContent = "Approval " + APPROVAL_ID;
+
+  let data;
+  try {
+    const res = await fetch("/api/approvals/" + encodeURIComponent(APPROVAL_ID));
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    data = await res.json();
+  } catch (e) {
+    root.appendChild(el("div", { class: "card err" },
+      ["Failed to load approval: " + e.message]));
+    return;
+  }
+  render(data);
+}
+
+function render(data) {
+  root.innerHTML = "";
+  const plan = data.artifact || {};
+  const cand = plan.candidate || {};
+  const comp = plan.compliance || {};
+  const itin = plan.itinerary || {};
+  const port = plan.port_docs || {};
+  const notif = plan.notifications || {};
+
+  // Status header.
+  const head = el("div", { class: "card" }, [
+    el("div", { class: "row" }, [
+      el("div", { class: "kv" }, [
+        el("b", {}, ["status"]),
+        pill(data.status),
+      ]),
+      el("div", { class: "kv" }, [
+        el("b", {}, ["run id"]),
+        el("div", {}, [data.run_id || "(missing)"]),
+      ]),
+      el("div", { class: "kv" }, [
+        el("b", {}, ["approval id"]),
+        el("div", {}, [data.id || ""]),
+      ]),
+    ]),
+  ]);
+  root.appendChild(head);
+
+  // Quick digest of the plan.
+  const digest = el("div", { class: "card" }, [
+    el("div", { class: "label" }, ["plan digest"]),
+    el("div", { class: "row" }, [
+      el("div", { class: "kv" }, [
+        el("b", {}, ["candidate"]),
+        el("div", {}, [
+          (cand.mariner_id || "?") +
+          (cand.name ? " (" + cand.name + ")" : "")
+        ]),
+      ]),
+      el("div", { class: "kv" }, [
+        el("b", {}, ["compliance"]),
+        el("div", {}, [comp.overall_status || "?"]),
+      ]),
+      el("div", { class: "kv" }, [
+        el("b", {}, ["itinerary"]),
+        el("div", {}, [
+          (itin.final_status || "?") +
+          (itin.rebooking_events && itin.rebooking_events.length
+            ? " (" + itin.rebooking_events.length + " rebooks)"
+            : "")
+        ]),
+      ]),
+      el("div", { class: "kv" }, [
+        el("b", {}, ["port docs"]),
+        el("div", {}, [
+          (port.required_documents || []).length + " required"
+        ]),
+      ]),
+      el("div", { class: "kv" }, [
+        el("b", {}, ["notifications"]),
+        el("div", {}, [(notif.dispatched || []).length + " sent"]),
+      ]),
+    ]),
+  ]);
+  root.appendChild(digest);
+
+  // Full plan JSON.
+  const full = el("div", { class: "card" }, [
+    el("div", { class: "label" }, ["plan artifact (raw)"]),
+    el("pre", {}, [JSON.stringify(plan, null, 2)]),
+  ]);
+  root.appendChild(full);
+
+  // Decision controls -- only if still pending.
+  if (data.status === "pending") {
+    const note = el("textarea", {
+      id: "note",
+      placeholder: "Optional note (recommended for reject / changes).",
+    });
+    const by = el("input", {
+      id: "decided_by",
+      placeholder: "Decided by (your email)",
+    });
+    const status = el("div", { id: "status", class: "label" }, [""]);
+
+    const onClick = (decision) => async () => {
+      const buttons = controls.querySelectorAll("button");
+      buttons.forEach(b => b.disabled = true);
+      status.className = "label";
+      status.textContent = "Submitting " + decision + "...";
+      try {
+        const res = await fetch(
+          "/api/approvals/" + encodeURIComponent(APPROVAL_ID) + "/decide",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              decision: decision,
+              decided_by: by.value || null,
+              note: note.value || null,
+            }),
+          }
+        );
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error("HTTP " + res.status + ": " + err);
+        }
+        status.className = "label ok";
+        status.textContent = "Recorded. Reloading...";
+        setTimeout(loadApproval, 600);
+      } catch (e) {
+        buttons.forEach(b => b.disabled = false);
+        status.className = "label err";
+        status.textContent = "Error: " + e.message;
+      }
+    };
+
+    const controls = el("div", { class: "card" }, [
+      el("div", { class: "label" }, ["decision"]),
+      el("div", {}, [by]),
+      el("div", {}, [note]),
+      el("div", { class: "actions" }, [
+        el("button", { class: "approve" }, ["Approve"]),
+        el("button", { class: "reject"  }, ["Reject"]),
+        el("button", {}, ["Request changes"]),
+      ]),
+      status,
+    ]);
+
+    const [bApprove, bReject, bChanges] = controls.querySelectorAll("button");
+    bApprove.onclick = onClick("approve");
+    bReject.onclick  = onClick("reject");
+    bChanges.onclick = onClick("changes");
+
+    root.appendChild(controls);
+  } else {
+    // Already decided.
+    const decided = el("div", { class: "card" }, [
+      el("div", { class: "label" }, ["decision recorded"]),
+      el("div", { class: "row" }, [
+        el("div", { class: "kv" }, [
+          el("b", {}, ["status"]),
+          pill(data.status),
+        ]),
+        el("div", { class: "kv" }, [
+          el("b", {}, ["decision"]),
+          el("div", {}, [data.decision || "-"]),
+        ]),
+        el("div", { class: "kv" }, [
+          el("b", {}, ["decided by"]),
+          el("div", {}, [data.decided_by || "-"]),
+        ]),
+        el("div", { class: "kv" }, [
+          el("b", {}, ["decided at"]),
+          el("div", {}, [data.decided_at || "-"]),
+        ]),
+      ]),
+      data.note ? el("div", { class: "kv", style: "margin-top:12px" }, [
+        el("b", {}, ["note"]),
+        el("div", {}, [data.note]),
+      ]) : null,
+    ]);
+    root.appendChild(decided);
+  }
+}
+
+loadApproval();
+</script>
+</body>
+</html>
