@@ -13,7 +13,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("up", "down", "migrate", "seed", "app", "reset", "help")]
+    [ValidateSet("up", "down", "migrate", "seed", "app", "worker", "reset", "help")]
     [string]$Target = "help"
 )
 
@@ -50,6 +50,12 @@ function Invoke-App {
     uv run uvicorn app.api.main:app --reload --port 8000
 }
 
+function Invoke-Worker {
+    Write-Host "==> python -m app.managed_agents.worker" -ForegroundColor Cyan
+    Write-Host "    (Self-hosted Managed Agents worker; Ctrl+C to stop)"
+    uv run python -m app.managed_agents.worker
+}
+
 function Invoke-Reset {
     Invoke-Down
     Invoke-Up
@@ -72,6 +78,7 @@ function Show-Help {
     Write-Host "  migrate  Run alembic upgrade head"
     Write-Host "  seed     Load demo seed data (3 vessels, 60 mariners, 30 docs)"
     Write-Host "  app      Run the FastAPI app with auto-reload"
+    Write-Host "  worker   Run the self-hosted Managed Agents worker"
     Write-Host "  reset    down -v -> up -> migrate -> seed (full wipe)"
 }
 
@@ -81,6 +88,7 @@ switch ($Target) {
     "migrate" { Invoke-Migrate }
     "seed"    { Invoke-Seed }
     "app"     { Invoke-App }
+    "worker"  { Invoke-Worker }
     "reset"   { Invoke-Reset }
     default   { Show-Help }
 }
