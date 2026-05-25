@@ -10,7 +10,7 @@ authors = [{ name = "CCO demo team" }]
 dependencies = [
     # Agent runtime
     "claude-agent-sdk>=0.2.0,<0.3.0",
-    "anthropic>=0.55.0,<0.60.0",
+    "anthropic>=0.100.0,<0.110.0",  # need client.beta.agents/environments/sessions (Managed Agents)
     "mcp>=1.6.0,<2.0.0",
 
     # API

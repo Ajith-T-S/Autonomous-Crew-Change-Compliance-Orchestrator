@@ -29,6 +29,15 @@ class Settings(BaseSettings):
     agent_id: str = Field(default="", validation_alias="AGENT_ID")
     env_id: str = Field(default="", validation_alias="ENV_ID")
 
+    # ---- Managed Agents (Phase 1.5+ migration) ----
+    # Created via scripts/setup_self_hosted.py + Console UI for the key.
+    anthropic_environment_id: str = Field(
+        default="", validation_alias="ANTHROPIC_ENVIRONMENT_ID"
+    )
+    anthropic_environment_key: str = Field(
+        default="", validation_alias="ANTHROPIC_ENVIRONMENT_KEY"
+    )
+
     # Model IDs per CLAUDE.md "Models" section. Overridable via env so a
     # developer can point at a current-gen model for local experimentation.
     orchestrator_model: str = Field(

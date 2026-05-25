@@ -37,3 +37,6 @@ alembic/versions/__pycache__/
 
 # Optional: agent run artifacts that should never be checked in
 memory/learnings.md.pre-*
+
+# Managed Agents self-hosted worker scratch directory (skills, tool I/O)
+.ma_workspace/
